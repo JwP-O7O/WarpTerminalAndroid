@@ -1,0 +1,82 @@
+╔════════════════════════════════════════════════════════════════╗
+║        WARP TERMINAL ANDROID - QUICK START GUIDE              ║
+╚════════════════════════════════════════════════════════════════╝
+
+📋 WAT IS KLAAR:
+  ✅ 29 bestanden gecommit naar Git
+  ✅ GitHub Actions workflow geconfigureerd
+  ✅ 558 regels Kotlin code
+  ✅ Klaar om te pushen naar GitHub
+
+🚀 VOLGENDE STAPPEN:
+
+1️⃣  GITHUB REPOSITORY MAKEN
+    → Ga naar: https://github.com/new
+    → Naam: WarpTerminalAndroid
+    → Public of Private
+    → NIET initialize with README
+    → Create repository
+
+2️⃣  CODE NAAR GITHUB PUSHEN (kies één optie):
+
+    Optie A - HTTPS (Makkelijkst):
+    ──────────────────────────────────────────────────
+    cd ~/downloads/WarpAndroid
+    git remote add origin https://github.com/JOUW-USERNAME/WarpTerminalAndroid.git
+    git push -u origin main
+    
+    (Gebruik Personal Access Token als wachtwoord)
+    Token maken: https://github.com/settings/tokens
+
+    Optie B - SSH (Veiliger):
+    ──────────────────────────────────────────────────
+    # Genereer SSH key (als je die niet hebt):
+    ssh-keygen -t ed25519 -C "jouw@email.com"
+    
+    # Voeg toe aan GitHub:
+    cat ~/.ssh/id_ed25519.pub
+    # Kopieer output → GitHub Settings → SSH Keys → Add
+    
+    # Push code:
+    git remote add origin git@github.com:JOUW-USERNAME/WarpTerminalAndroid.git
+    git push -u origin main
+
+3️⃣  WACHT OP BUILD (~5-10 minuten)
+    → GitHub Actions build automatisch
+    → Check: https://github.com/JOUW-USERNAME/WarpTerminalAndroid/actions
+
+4️⃣  DOWNLOAD APK
+    → Ga naar Actions tab
+    → Klik op laatste workflow run
+    → Scroll naar Artifacts
+    → Download "warp-terminal-debug"
+    → Unzip en installeer!
+
+📁 PROJECT LOCATIE:
+   ~/downloads/WarpAndroid/
+
+📚 DOCUMENTATIE:
+   • GITHUB_SETUP.md  - Gedetailleerde GitHub instructies
+   • README.md        - App features en overzicht
+   • BUILD_GUIDE.md   - Alternatieve build methodes
+   • TERMUX_BUILD.md  - Build op Termux (experimenteel)
+
+🔄 CODE UPDATES (later):
+   git add .
+   git commit -m "Beschrijving wijziging"
+   git push
+   # → Automatische build! 🎉
+
+💡 TIPS:
+   • Artifacts zijn 90 dagen beschikbaar
+   • Elke push triggert een nieuwe build
+   • Check build logs bij problemen
+   • Download APK via browser (makkelijkst)
+
+❓ HULP NODIG?
+   • Lees: GITHUB_SETUP.md voor meer details
+   • GitHub Docs: https://docs.github.com/
+
+══════════════════════════════════════════════════════════════════
+
+🎯 VOLGENDE ACTIE: Maak je GitHub repository en push de code!
