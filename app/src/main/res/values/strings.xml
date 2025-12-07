@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Warp Terminal</string>
+    <string name="terminal_hint">Type a command...</string>
+    <string name="welcome_message">Welcome to Warp Terminal for Android!\n\nThis is a terminal emulator inspired by Warp Terminal.\n\nType \'help\' for available commands.\n</string>
+    <string name="command_not_found">Command not found: %1$s</string>
+    <string name="clear_terminal">Clear Terminal</string>
+    <string name="settings">Settings</string>
+    <string name="new_session">New Session</string>
+</resources>

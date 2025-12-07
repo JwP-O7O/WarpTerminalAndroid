@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Warp-inspired color scheme -->
+    <color name="warp_purple">#6C5CE7</color>
+    <color name="warp_dark_bg">#0A0E14</color>
+    <color name="warp_darker_bg">#050810</color>
+    <color name="warp_text">#E6E6E6</color>
+    <color name="warp_text_secondary">#8C8C8C</color>
+    <color name="warp_accent">#00D9FF</color>
+    <color name="warp_success">#00E676</color>
+    <color name="warp_error">#FF5252</color>
+
+    <!-- Material Design defaults -->
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>
