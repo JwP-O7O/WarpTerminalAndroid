@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Warp Terminal</string>
+    <string name="welcome_message">Welcome to Warp Terminal\nType \'help\' to see available commands</string>
+    <string name="prompt">warp</string>
+</resources>
