@@ -131,11 +131,7 @@ class TerminalSession(private val filesDir: File) {
             return listOf(TerminalLine("cd: not a directory: ${args[0]}", TerminalColor.RED))
         }
 
-        // Check if the path is within the allowed directory
-        if (!dir.absolutePath.startsWith(filesDir.absolutePath)) {
-            return listOf(TerminalLine("cd: permission denied: ${args[0]}", TerminalColor.RED))
-        }
-
+        // Already validated in resolvePath with canonicalPath
         _currentDirectory.value = dir.absolutePath
         return emptyList()
     }
@@ -175,11 +171,7 @@ class TerminalSession(private val filesDir: File) {
         val dirPath = resolvePath(args[0])
         val dir = File(dirPath)
 
-        // Check if the path is within the allowed directory
-        if (!dir.absolutePath.startsWith(filesDir.absolutePath)) {
-            return listOf(TerminalLine("mkdir: permission denied: ${args[0]}", TerminalColor.RED))
-        }
-
+        // Already validated in resolvePath with canonicalPath
         return if (dir.exists()) {
             listOf(TerminalLine("mkdir: cannot create directory '${args[0]}': File exists", TerminalColor.RED))
         } else if (dir.mkdirs()) {
@@ -197,8 +189,8 @@ class TerminalSession(private val filesDir: File) {
         val filePath = resolvePath(args[0])
         val file = File(filePath)
 
-        // Check if the path is within the allowed directory
-        if (!file.absolutePath.startsWith(filesDir.absolutePath)) {
+        // Already validated in resolvePath, but double-check for safety
+        if (!file.canonicalPath.startsWith(filesDir.canonicalPath)) {
             return listOf(TerminalLine("rm: permission denied: ${args[0]}", TerminalColor.RED))
         }
 
@@ -206,7 +198,20 @@ class TerminalSession(private val filesDir: File) {
             return listOf(TerminalLine("rm: cannot remove '${args[0]}': No such file or directory", TerminalColor.RED))
         }
 
-        return if (file.deleteRecursively()) {
+        // For directories, check if they're empty or provide warning
+        if (file.isDirectory && file.listFiles()?.isNotEmpty() == true) {
+            val fileCount = file.listFiles()?.size ?: 0
+            // Recursively delete but provide feedback
+            return if (file.deleteRecursively()) {
+                listOf(
+                    TerminalLine("Removed directory '${args[0]}' with $fileCount item(s)", TerminalColor.YELLOW)
+                )
+            } else {
+                listOf(TerminalLine("rm: cannot remove '${args[0]}'", TerminalColor.RED))
+            }
+        }
+
+        return if (file.delete()) {
             listOf(TerminalLine("Removed: ${args[0]}", TerminalColor.GREEN))
         } else {
             listOf(TerminalLine("rm: cannot remove '${args[0]}'", TerminalColor.RED))
@@ -225,11 +230,7 @@ class TerminalSession(private val filesDir: File) {
         val filePath = resolvePath(args[0])
         val file = File(filePath)
 
-        // Check if the path is within the allowed directory
-        if (!file.absolutePath.startsWith(filesDir.absolutePath)) {
-            return listOf(TerminalLine("touch: permission denied: ${args[0]}", TerminalColor.RED))
-        }
-
+        // Already validated in resolvePath with canonicalPath
         return try {
             if (file.exists()) {
                 file.setLastModified(System.currentTimeMillis())
@@ -251,29 +252,45 @@ class TerminalSession(private val filesDir: File) {
     }
 
     private fun resolvePath(path: String): String {
-        return when {
+        val resolved = when {
             path.startsWith("/") -> {
                 // Absolute path (restricted to filesDir)
-                File(filesDir, path.removePrefix("/")).absolutePath
+                File(filesDir, path.removePrefix("/"))
             }
-            path == "~" -> filesDir.absolutePath
+            path == "~" -> filesDir
             path.startsWith("~/") -> {
-                File(filesDir, path.removePrefix("~/")).absolutePath
+                File(filesDir, path.removePrefix("~/"))
             }
             path == ".." -> {
-                File(_currentDirectory.value).parentFile?.absolutePath ?: _currentDirectory.value
+                File(_currentDirectory.value).parentFile ?: File(_currentDirectory.value)
             }
             path.startsWith("../") -> {
-                File(File(_currentDirectory.value).parentFile, path.removePrefix("../")).absolutePath
+                File(File(_currentDirectory.value).parentFile ?: File(_currentDirectory.value), path.removePrefix("../"))
             }
-            path == "." -> _currentDirectory.value
+            path == "." -> File(_currentDirectory.value)
             path.startsWith("./") -> {
-                File(_currentDirectory.value, path.removePrefix("./")).absolutePath
+                File(_currentDirectory.value, path.removePrefix("./"))
             }
             else -> {
                 // Relative path
-                File(_currentDirectory.value, path).absolutePath
+                File(_currentDirectory.value, path)
             }
+        }
+        
+        // Use canonical path to resolve all symbolic links and ".." references
+        // and ensure the path is within the allowed directory
+        return try {
+            val canonicalPath = resolved.canonicalPath
+            val allowedPath = filesDir.canonicalPath
+            if (canonicalPath.startsWith(allowedPath)) {
+                canonicalPath
+            } else {
+                // Path escapes sandbox, return current directory
+                _currentDirectory.value
+            }
+        } catch (e: Exception) {
+            // If canonicalization fails, return current directory
+            _currentDirectory.value
         }
     }
 

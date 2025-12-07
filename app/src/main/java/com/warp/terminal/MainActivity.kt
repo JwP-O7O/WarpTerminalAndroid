@@ -3,6 +3,7 @@ package com.warp.terminal
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,16 +21,21 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.io.File
 
 /**
  * Main activity that hosts the terminal UI using Jetpack Compose.
  */
 class MainActivity : ComponentActivity() {
+    private val viewModel: TerminalViewModel by viewModels {
+        TerminalViewModelFactory(filesDir)
+    }
+    
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
-        val viewModel = TerminalViewModel(filesDir)
         
         setContent {
             WarpTerminalTheme {
@@ -41,6 +47,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+}
+
+/**
+ * Factory for creating TerminalViewModel with custom parameters.
+ */
+class TerminalViewModelFactory(private val filesDir: File) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(TerminalViewModel::class.java)) {
+            return TerminalViewModel(filesDir) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
     }
 }
 
