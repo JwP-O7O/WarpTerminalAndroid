@@ -70,50 +70,53 @@ class TerminalSession(private val context: Context) {
     }
 
     private fun processCommand(command: String): List<TerminalLine> {
-        val parts = command.split(" ")
+        val parts = command.split(" ", limit = 2)
         val cmd = parts[0]
-        val args = parts.drop(1)
 
+        // Special built-in commands that don't need shell
         return when (cmd) {
             "help" -> getHelpOutput()
             "clear" -> {
                 _output.value = emptyList()
                 emptyList()
             }
-            "ls" -> listFiles(args)
-            "pwd" -> listOf(TerminalLine(currentDir.absolutePath))
-            "cd" -> changeDirectory(args)
-            "cat" -> catFile(args)
-            "echo" -> listOf(TerminalLine(args.joinToString(" ")))
-            "date" -> listOf(TerminalLine(java.util.Date().toString()))
-            "whoami" -> listOf(TerminalLine("android"))
-            "uname" -> listOf(TerminalLine("Android ${android.os.Build.VERSION.RELEASE}"))
-            "mkdir" -> makeDirectory(args)
-            "touch" -> createFile(args)
-            "rm" -> removeFile(args)
             "warp" -> getWarpInfo()
-            else -> trySystemCommand(command)
+            // Everything else goes through real shell!
+            else -> executeShellCommand(command)
         }
     }
 
     private fun getHelpOutput(): List<TerminalLine> {
         return listOf(
-            TerminalLine("Available Commands:", LineType.SUCCESS),
+            TerminalLine("╔════════════════════════════════════════╗", LineType.SUCCESS),
+            TerminalLine("║   Warp Terminal - Full Shell Support  ║", LineType.SUCCESS),
+            TerminalLine("╚════════════════════════════════════════╝", LineType.SUCCESS),
             TerminalLine(""),
-            TerminalLine("  help     - Show this help message"),
-            TerminalLine("  clear    - Clear the terminal"),
-            TerminalLine("  ls       - List files in current directory"),
-            TerminalLine("  pwd      - Print working directory"),
-            TerminalLine("  cd [dir] - Change directory"),
-            TerminalLine("  cat [f]  - Display file contents"),
-            TerminalLine("  echo [t] - Echo text"),
-            TerminalLine("  date     - Show current date and time"),
-            TerminalLine("  whoami   - Show current user"),
-            TerminalLine("  uname    - Show system information"),
-            TerminalLine("  mkdir [d]- Create directory"),
-            TerminalLine("  touch [f]- Create file"),
-            TerminalLine("  rm [f]   - Remove file"),
+            TerminalLine("🚀 This is a REAL Linux shell!", LineType.SUCCESS),
+            TerminalLine(""),
+            TerminalLine("Built-in Commands:", LineType.SUCCESS),
+            TerminalLine("  help     - Show this help"),
+            TerminalLine("  clear    - Clear terminal"),
             TerminalLine("  warp     - About Warp Terminal"),
+            TerminalLine(""),
+            TerminalLine("Shell Commands (via /system/bin/sh):", LineType.SUCCESS),
+            TerminalLine("  ALL standard Linux/Android commands work!"),
+            TerminalLine(""),
+            TerminalLine("Examples:"),
+            TerminalLine("  ls -la           # List all files"),
+            TerminalLine("  pwd              # Current directory"),
+            TerminalLine("  cd /sdcard       # Change directory"),
+            TerminalLine("  cat file.txt     # Read file"),
+            TerminalLine("  echo 'Hello'     # Print text"),
+            TerminalLine("  mkdir folder     # Create directory"),
+            TerminalLine("  touch file       # Create file"),
+            TerminalLine("  rm file          # Remove file"),
+            TerminalLine("  ps               # Show processes"),
+            TerminalLine("  uname -a         # System info"),
+            TerminalLine("  env              # Environment vars"),
+            TerminalLine("  which ls         # Find command"),
+            TerminalLine(""),
+            TerminalLine("💡 Tip: Most Unix/Linux commands work!", LineType.SYSTEM),
             TerminalLine("")
         )
     }
@@ -247,27 +250,49 @@ class TerminalSession(private val context: Context) {
         )
     }
 
-    private fun trySystemCommand(command: String): List<TerminalLine> {
+    private fun executeShellCommand(command: String): List<TerminalLine> {
         return try {
-            val process = Runtime.getRuntime().exec(command)
+            // Use ProcessBuilder for better control
+            val processBuilder = ProcessBuilder("/system/bin/sh", "-c", command)
+            processBuilder.directory(currentDir)
+            processBuilder.redirectErrorStream(false)
+
+            val process = processBuilder.start()
             val reader = BufferedReader(InputStreamReader(process.inputStream))
             val errorReader = BufferedReader(InputStreamReader(process.errorStream))
 
             val output = mutableListOf<TerminalLine>()
-            reader.forEachLine { output.add(TerminalLine(it)) }
-            errorReader.forEachLine { output.add(TerminalLine(it, LineType.ERROR)) }
 
-            process.waitFor()
+            // Read stdout
+            reader.forEachLine {
+                if (it.isNotEmpty()) output.add(TerminalLine(it))
+            }
 
-            if (output.isEmpty() && process.exitValue() != 0) {
-                listOf(TerminalLine("Command failed with exit code ${process.exitValue()}", LineType.ERROR))
-            } else if (output.isEmpty()) {
-                emptyList()
+            // Read stderr
+            errorReader.forEachLine {
+                if (it.isNotEmpty()) output.add(TerminalLine(it, LineType.ERROR))
+            }
+
+            val exitCode = process.waitFor()
+
+            // Update current directory if cd command was successful
+            if (command.trim().startsWith("cd ")) {
+                val newDir = File(currentDir, command.trim().substring(3).trim())
+                if (newDir.exists() && newDir.isDirectory) {
+                    currentDir = newDir.canonicalFile
+                    _currentDirectory.value = currentDir.absolutePath
+                }
+            }
+
+            if (output.isEmpty() && exitCode != 0) {
+                listOf(TerminalLine("Command exited with code $exitCode", LineType.ERROR))
+            } else if (output.isEmpty() && exitCode == 0) {
+                emptyList() // Command succeeded with no output
             } else {
                 output
             }
         } catch (e: Exception) {
-            listOf(TerminalLine("Command not found: ${command.split(" ")[0]}", LineType.ERROR))
+            listOf(TerminalLine("Error: ${e.message ?: "Unknown error"}", LineType.ERROR))
         }
     }
 
